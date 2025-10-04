@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Favicon Generator</title>
+    <style>
+        .favicon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #0078D2 0%, #005A9E 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            margin: 20px auto;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .container {
+            text-align: center;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        .instructions {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: left;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #0078D2;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            margin: 10px 5px;
+            font-weight: bold;
+        }
+        .btn:hover {
+            background: #005A9E;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Favicon Generator</h1>
+        <p>Here's your favicon preview:</p>
+        <div class="favicon">LB</div>
+        
+        <div class="instructions">
+            <h3>How to create your favicon:</h3>
+            <ol>
+                <li>Right-click on the blue square above and select "Save image as..."</li>
+                <li>Save it as "favicon.ico" in your website's root directory</li>
+                <li>Make sure your HTML has this line in the &lt;head&gt; section:<br>
+                    <code>&lt;link rel="icon" type="image/x-icon" href="favicon.ico"&gt;</code></li>
+            </ol>
+            <p>Note: For best results, use an image editor to create a proper .ico file with multiple sizes (16x16, 32x32, 48x48).</p>
+        </div>
+        
+        <div>
+            <a href="#" class="btn" onclick="window.location.reload();">Regenerate</a>
+            <a href="https://www.favicon-generator.org/" target="_blank" class="btn">Advanced Generator</a>
+        </div>
+    </div>
+</body>
+</html>

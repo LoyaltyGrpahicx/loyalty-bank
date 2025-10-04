@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Auth - Loyalty Bank</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+        
+        // Initialize Supabase
+        const supabase = createClient(
+            'https://bcmezywdktghdoniymgu.supabase.co',
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjbWV6eXdka3RnaGRvbml5bWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk1MjI1ODksImV4cCI6MjA3NTA5ODU4OX0.mxtIGEZ6D5_ewUPB_qAQvei8aVNl6H1CXwrtQ1tcF-U',
+            {
+                auth: {
+                    autoRefreshToken: true,
+                    persistSession: true,
+                    detectSessionInUrl: true,
+                    flowType: 'pkce',
+                    storage: window.localStorage,
+                    storageKey: 'sb-auth',
+                    redirectTo: window.location.origin + '/accounts.html'
+                }
+            }
+        );
+
+        // Test functions
+        async function testConnection() {
+            const resultEl = document.getElementById('connectionResult');
+            resultEl.textContent = 'Testing connection...';
+            resultEl.className = 'p-4 mb-4 bg-blue-100 text-blue-800 rounded';
+            
+            try {
+                const { data, error } = await supabase
+                    .from('test_connection')
+                    .select('*')
+                    .limit(1);
+                
+                if (error) throw error;
+                resultEl.textContent = '✅ Connection successful! Supabase is properly configured.';
+                resultEl.className = 'p-4 mb-4 bg-green-100 text-green-800 rounded';
+            } catch (error) {
+                if (error.message.includes('relation "public.test_connection" does not exist')) {
+                    resultEl.innerHTML = '🟡 Connection successful, but test table not found. This is expected if you haven\'t created the test table.';
+                    resultEl.className = 'p-4 mb-4 bg-yellow-100 text-yellow-800 rounded';
+                } else {
+                    resultEl.textContent = `❌ Connection failed: ${error.message}`;
+                    resultEl.className = 'p-4 mb-4 bg-red-100 text-red-800 rounded';
+                }
+            }
+        }
+
+        async function testSignUp() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultEl = document.getElementById('signupResult');
+            
+            if (!email || !password) {
+                resultEl.textContent = 'Please enter both email and password';
+                resultEl.className = 'p-4 mb-4 bg-yellow-100 text-yellow-800 rounded';
+                return;
+            }
+            
+            resultEl.textContent = 'Creating account...';
+            resultEl.className = 'p-4 mb-4 bg-blue-100 text-blue-800 rounded';
+            
+            try {
+                const { data, error } = await supabase.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        emailRedirectTo: window.location.origin + '/accounts.html'
+                    }
+                });
+                
+                if (error) throw error;
+                
+                if (data.user?.identities?.length === 0) {
+                    resultEl.textContent = 'This email is already registered';
+                    resultEl.className = 'p-4 mb-4 bg-yellow-100 text-yellow-800 rounded';
+                } else {
+                    resultEl.innerHTML = `✅ Account created! Please check your email (${email}) for the verification link.`;
+                    resultEl.className = 'p-4 mb-4 bg-green-100 text-green-800 rounded';
+                }
+            } catch (error) {
+                resultEl.textContent = `❌ Error: ${error.message}`;
+                resultEl.className = 'p-4 mb-4 bg-red-100 text-red-800 rounded';
+            }
+        }
+
+        // Check if user is already logged in
+        async function checkAuth() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                document.getElementById('authStatus').textContent = `Logged in as: ${session.user.email}`;
+                document.getElementById('authSection').classList.add('hidden');
+            } else {
+                document.getElementById('authStatus').textContent = 'Not logged in';
+                document.getElementById('authSection').classList.remove('hidden');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            document.getElementById('testConnection').addEventListener('click', testConnection);
+            document.getElementById('testSignUp').addEventListener('click', testSignUp);
+        });
+    </script>
+</head>
+<body class="bg-gray-50 min-h-screen p-8">
+    <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Auth Test Page</h1>
+        
+        <div class="mb-8">
+            <h2 class="text-lg font-semibold mb-2">Connection Status</h2>
+            <div id="connectionResult" class="p-4 mb-4 bg-gray-100 rounded">Not tested yet</div>
+            <button id="testConnection" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded">
+                Test Connection
+            </button>
+        </div>
+        
+        <div class="mb-8">
+            <h2 class="text-lg font-semibold mb-2">Authentication Status</h2>
+            <div id="authStatus" class="p-4 mb-4 bg-gray-100 rounded">Checking...</div>
+            
+            <div id="authSection" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="email" class="w-full p-2 border rounded" placeholder="test@example.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="password" class="w-full p-2 border rounded" placeholder="••••••••">
+                </div>
+                <div id="signupResult" class="p-4 hidden"></div>
+                <button id="testSignUp" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded">
+                    Test Sign Up
+                </button>
+            </div>
+        </div>
+        
+        <div class="mt-8 pt-6 border-t border-gray-200">
+            <h2 class="text-lg font-semibold mb-2">Next Steps</h2>
+            <ol class="list-decimal list-inside space-y-2 text-gray-700">
+                <li>Click "Test Connection" to verify Supabase connection</li>
+                <li>Enter test credentials and click "Test Sign Up"</li>
+                <li>Check your email for the verification link</li>
+                <li>After verification, try logging in on the main site</li>
+            </ol>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Loyalty Bank</title>
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+        
+        // Check authentication on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize Lucide icons
+            lucide.createIcons();
+            
+            // Check if user is authenticated
+            const { data: { user }, error } = await supabase.auth.getUser();
+            
+            if (error || !user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            // Load user data
+            loadUserData(user);
+            
+            // Set up event listeners
+            setupEventListeners();
+        });
+        
+        async function loadUserData(user) {
+            try {
+                // Get fresh user data from the server
+                const { data: { user: freshUser }, error } = await supabase.auth.getUser();
+                if (error) throw error;
+                
+                // Use fresh user data
+                const fullName = freshUser.user_metadata?.full_name || 'User';
+                const email = freshUser.email || 'user@example.com';
+                const avatarUrl = freshUser.user_metadata?.avatar_url || '';
+                const phone = freshUser.user_metadata?.phone || '';
+                
+                // Update UI
+                document.getElementById('userName').textContent = fullName;
+                document.getElementById('userEmail').textContent = email;
+                
+                // Update avatar if exists
+                if (avatarUrl) {
+                    updateAvatarInUI(avatarUrl);
+                }
+                
+                // Pre-fill the form
+                const nameParts = fullName.split(' ');
+                document.getElementById('first-name').value = nameParts[0] || '';
+                document.getElementById('last-name').value = nameParts.slice(1).join(' ') || '';
+                document.getElementById('email').value = email;
+                document.getElementById('phone').value = phone;
+            } catch (error) {
+                console.error('Error loading user data:', error);
+            }
+        }
+        
+        function setupEventListeners() {
+            // Desktop sign out button
+            const signOutBtn = document.getElementById('signOutButton');
+            if (signOutBtn) {
+                signOutBtn.addEventListener('click', handleSignOut);
+            }
+            
+            // Mobile sign out button
+            const mobileSignOutBtn = document.getElementById('mobileSignOutButton');
+            if (mobileSignOutBtn) {
+                mobileSignOutBtn.addEventListener('click', handleSignOut);
+            }
+            
+            // Save profile button
+            const saveProfileBtn = document.getElementById('saveProfileBtn');
+            if (saveProfileBtn) {
+                saveProfileBtn.addEventListener('click', updateProfile);
+            }
+            
+            // Discard changes button
+            const discardChangesBtn = document.getElementById('discardChangesBtn');
+            if (discardChangesBtn) {
+                discardChangesBtn.addEventListener('click', resetForm);
+            }
+            
+            // Photo upload functionality
+            const photoUpload = document.getElementById('photo-upload');
+            const uploadButton = document.getElementById('uploadButton');
+            const removePhotoBtn = document.getElementById('removePhotoBtn');
+            
+            if (photoUpload) {
+                photoUpload.addEventListener('change', handleImageSelect);
+            }
+            
+            if (uploadButton) {
+                uploadButton.addEventListener('click', () => photoUpload.click());
+            }
+            
+            if (removePhotoBtn) {
+                removePhotoBtn.addEventListener('click', removeProfilePhoto);
+            }
+            
+            // Track form changes
+            trackFormChanges();
+        }
+        
+        let selectedFile = null;
+        let originalFormData = {};
+        
+        function trackFormChanges() {
+            // Store initial form values
+            originalFormData = {
+                firstName: document.getElementById('first-name').value,
+                lastName: document.getElementById('last-name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value || ''
+            };
+            
+            // Add input event listeners to form fields
+            const formInputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"]');
+            formInputs.forEach(input => {
+                input.addEventListener('input', updateSaveButtonState);
+            });
+        }
+        
+        function updateSaveButtonState() {
+            const saveBtn = document.getElementById('saveProfileBtn');
+            const discardBtn = document.getElementById('discardChangesBtn');
+            
+            if (saveBtn && discardBtn) {
+                const currentData = {
+                    firstName: document.getElementById('first-name').value,
+                    lastName: document.getElementById('last-name').value,
+                    email: document.getElementById('email').value,
+                    phone: document.getElementById('phone').value || ''
+                };
+                
+                const hasChanges = Object.keys(originalFormData).some(
+                    key => originalFormData[key] !== currentData[key]
+                ) || selectedFile !== null;
+                
+                // Always keep save button visible and update its state
+                saveBtn.disabled = !hasChanges;
+                saveBtn.classList.remove('hidden');
+                
+                // Show/hide discard button based on changes
+                if (hasChanges) {
+                    discardBtn.classList.remove('hidden');
+                    discardBtn.classList.add('md:inline-flex');
+                } else {
+                    discardBtn.classList.add('hidden');
+                    discardBtn.classList.remove('md:inline-flex');
+                }
+            }
+        }
+        
+        function resetForm() {
+            // Reset form fields to original values
+            document.getElementById('first-name').value = originalFormData.firstName;
+            document.getElementById('last-name').value = originalFormData.lastName;
+            document.getElementById('email').value = originalFormData.email;
+            document.getElementById('phone').value = originalFormData.phone;
+            
+            // Reset photo if needed
+            if (selectedFile) {
+                selectedFile = null;
+                const profileImage = document.getElementById('profileImage');
+                const profilePlaceholder = document.getElementById('profilePlaceholder');
+                
+                if (profileImage && profilePlaceholder) {
+                    profileImage.classList.add('hidden');
+                    profilePlaceholder.classList.remove('hidden');
+                }
+            }
+            
+            updateSaveButtonState();
+        }
+        
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // Validate file type
+            if (!file.type.match('image.*')) {
+                alert('Please select a valid image file (JPEG, PNG, etc.)');
+                return;
+            }
+            
+            // Validate file size (max 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('Image size should be less than 5MB');
+                return;
+            }
+            
+            selectedFile = file;
+            
+            // Preview the image
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const profileImage = document.getElementById('profileImage');
+                const profilePlaceholder = document.getElementById('profilePlaceholder');
+                
+                if (profileImage && profilePlaceholder) {
+                    profileImage.src = e.target.result;
+                    profileImage.classList.remove('hidden');
+                    profilePlaceholder.classList.add('hidden');
+                }
+                
+                updateSaveButtonState();
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        async function removeProfilePhoto() {
+            selectedFile = null;
+            const profileImage = document.getElementById('profileImage');
+            const profilePlaceholder = document.getElementById('profilePlaceholder');
+            
+            if (profileImage && profilePlaceholder) {
+                profileImage.src = '';
+                profileImage.classList.add('hidden');
+                profilePlaceholder.classList.remove('hidden');
+            }
+            
+            updateSaveButtonState();
+            
+            try {
+                // Here you would typically make an API call to remove the photo
+                // await supabase.storage.from('avatars').remove([`${user.id}/avatar`]);
+                showNotification('Profile photo removed', 'success');
+            } catch (error) {
+                console.error('Error removing photo:', error);
+                showNotification('Failed to remove photo', 'error');
+            }
+        }
+        
+        async function handleSignOut(e) {
+            e.preventDefault();
+            try {
+                await supabase.auth.signOut();
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Error signing out:', error);
+                alert('Failed to sign out. Please try again.');
+            }
+        }
+        
+        async function updateProfile() {
+            const saveBtn = document.getElementById('saveProfileBtn');
+            if (saveBtn) saveBtn.disabled = true;
+            
+            const firstName = document.getElementById('first-name').value.trim();
+            const lastName = document.getElementById('last-name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            
+            try {
+                // 1. Get current user data first
+                const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser();
+                if (userError) throw userError;
+                
+                // 2. Update user data in Auth
+                const { data: userData, error: updateError } = await supabase.auth.updateUser({
+                    email: email,
+                    data: { 
+                        ...currentUser.user_metadata, // Keep existing metadata
+                        full_name: `${firstName} ${lastName}`.trim(),
+                        phone: phone,
+                        updated_at: new Date().toISOString() // Force update
+                    }
+                });
+                
+                if (updateError) throw updateError;
+                
+                // Force refresh the session to ensure changes are persisted
+                await supabase.auth.refreshSession();
+                
+                // 2. Upload profile photo if selected
+                if (selectedFile) {
+                    try {
+                        console.log('Starting photo upload process...');
+                        const { data: { user }, error: userError } = await supabase.auth.getUser();
+                        
+                        if (userError || !user) {
+                            console.error('Error getting user:', userError);
+                            throw new Error('User not authenticated');
+                        }
+                        
+                        const fileExt = selectedFile.name.split('.').pop();
+                        const filePath = `${user.id}/avatar.${fileExt}`;
+                        
+                        console.log('Attempting to upload file:', filePath);
+                        
+                        // First, try to remove existing avatar if it exists
+                        try {
+                            const { data: removeData, error: removeError } = await supabase.storage
+                                .from('profile-photos')
+                                .remove([filePath]);
+                                
+                            if (removeError) {
+                                console.log('No existing avatar to remove or error removing:', removeError);
+                            } else {
+                                console.log('Removed existing avatar:', removeData);
+                            }
+                        } catch (removeError) {
+                            console.log('Error in remove operation:', removeError);
+                        }
+                        
+                        // Upload the new file
+                        console.log('Uploading new file...');
+                        const { data: uploadData, error: uploadError } = await supabase.storage
+                            .from('profile-photos')
+                            .upload(filePath, selectedFile, {
+                                cacheControl: '3600',
+                                upsert: true,
+                                contentType: selectedFile.type
+                            });
+                        
+                        console.log('Upload response:', { uploadData, uploadError });
+                        
+                        if (uploadError) {
+                            console.error('Upload error details:', {
+                                message: uploadError.message,
+                                status: uploadError.status,
+                                statusCode: uploadError.statusCode,
+                                error: uploadError.error
+                            });
+                            throw uploadError;
+                        }
+                        
+                        // Get the public URL with cache busting
+                        console.log('Getting public URL...');
+                        const { data: { publicUrl } } = supabase.storage
+                            .from('profile-photos')
+                            .getPublicUrl(filePath);
+                        
+                        // Add timestamp to prevent caching issues
+                        const timestamp = new Date().getTime();
+                        const avatarUrl = `${publicUrl}?t=${timestamp}`;
+                        console.log('Public URL:', avatarUrl);
+                        
+                        // Update user metadata with the new avatar URL
+                        const { error: metadataError } = await supabase.auth.updateUser({
+                            data: { 
+                                ...currentUser.user_metadata,
+                                avatar_url: avatarUrl,
+                                full_name: `${firstName} ${lastName}`.trim(),
+                                phone: phone
+                            }
+                        });
+                        
+                        if (metadataError) throw metadataError;
+                        
+                        // Update the UI with the new avatar
+                        updateAvatarInUI(avatarUrl);
+                        
+                        // The avatar URL and user data have already been updated above
+                        console.log('Avatar update completed successfully');
+                        
+                    } catch (uploadError) {
+                        console.error('Detailed upload error:', {
+                            name: uploadError.name,
+                            message: uploadError.message,
+                            stack: uploadError.stack,
+                            status: uploadError.status,
+                            statusCode: uploadError.statusCode
+                        });
+                        throw new Error(`Upload failed: ${uploadError.message || 'Unknown error'}`);
+                    }
+                }
+                
+                // 3. Refresh user data to get the latest from the server
+                const { data: { user: updatedUser }, error: refreshError } = await supabase.auth.refreshSession();
+                if (refreshError) throw refreshError;
+                
+                // 4. Update UI with the refreshed data
+                await loadUserData(updatedUser);
+                showNotification('Profile updated successfully!', 'success');
+                
+                // 5. Update the navigation in all open windows/tabs
+                localStorage.setItem('profile-updated', Date.now().toString());
+                
+                // 6. Update original form data to match current state
+                originalFormData = { firstName, lastName, email, phone };
+                selectedFile = null;
+                updateSaveButtonState();
+                
+                // 7. Redirect to accounts page after a short delay
+                setTimeout(() => {
+                    // Force a full page reload to ensure navigation updates
+                    window.location.href = 'accounts.html?refresh=' + Date.now();
+                }, 1500); // 1.5 seconds delay to show success message
+                
+            } catch (error) {
+                console.error('Error updating profile:', error);
+                showNotification(`Failed to update profile: ${error.message}`, 'error');
+            } finally {
+                if (saveBtn) saveBtn.disabled = false;
+            }
+        }
+        
+        // Function to update avatar in the UI
+        function updateAvatarInUI(avatarUrl) {
+            // Update avatar in the sidebar
+            const sidebarAvatar = document.querySelector('.sidebar-avatar');
+            if (sidebarAvatar) {
+                sidebarAvatar.innerHTML = `
+                    <img src="${avatarUrl}" 
+                         alt="Profile" 
+                         class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm">
+                `;
+            }
+            
+            // Update avatar in the profile section
+            const profileAvatar = document.querySelector('.profile-avatar');
+            if (profileAvatar) {
+                profileAvatar.innerHTML = `
+                    <img src="${avatarUrl}" 
+                         alt="Profile" 
+                         class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-sm">
+                `;
+            }
+            
+            // Update avatar in the navigation
+            const navAvatar = document.querySelector('.nav-avatar');
+            if (navAvatar) {
+                navAvatar.innerHTML = `
+                    <img src="${avatarUrl}" 
+                         alt="Profile" 
+                         class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm">
+                `;
+            }
+            
+            // Refresh Lucide icons if needed
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+        
+        function showNotification(message, type = 'info') {
+            // Remove any existing notifications
+            const existingNotification = document.querySelector('.notification');
+            if (existingNotification) {
+                existingNotification.remove();
+            }
+            
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 p-4 rounded-md shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-100 text-green-800 border border-green-200' : 
+                type === 'error' ? 'bg-red-100 text-red-800 border border-red-200' :
+                'bg-blue-100 text-blue-800 border border-blue-200'
+            }`;
+            
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i data-lucide="${type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info'}" class="w-5 h-5 mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            lucide.createIcons();
+            
+            // Auto-remove notification after 5 seconds
+            setTimeout(() => {
+                notification.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                setTimeout(() => notification.remove(), 300);
+            }, 5000);
+        }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="alternate icon" type="image/png" href="favicon.png">
+    <meta name="theme-color" content="#0078D2">
+</head>
+<body class="font-sans bg-gray-50 min-h-screen">
+    <div class="flex">
+        <!-- Sidebar -->
+        <div class="hidden md:block w-64 bg-white h-screen sticky top-0 border-r border-gray-200 p-6">
+            <div class="flex items-center space-x-3 mb-8">
+                <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="font-semibold" id="userName">Loading...</h2>
+                    <p class="text-sm text-gray-500" id="userEmail">user@example.com</p>
+                </div>
+            </div>
+            <nav class="space-y-1">
+                <a href="#profile" class="flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-primary/10 text-primary">
+                    <i data-lucide="user" class="mr-3 h-5 w-5"></i>
+                    Profile
+                </a>
+                <a href="#security" class="flex items-center px-4 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-100">
+                    <i data-lucide="lock" class="mr-3 h-5 w-5"></i>
+                    Security
+                </a>
+                <a href="#notifications" class="flex items-center px-4 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-100">
+                    <i data-lucide="bell" class="mr-3 h-5 w-5"></i>
+                    Notifications
+                </a>
+                <a href="#preferences" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                    <i data-lucide="settings" class="w-5 h-5 mr-3 text-primary"></i>
+                    Preferences
+                </a>
+                <a href="#" id="mobileSignOutButton" class="block py-3 px-4 text-red-600 hover:bg-red-50 rounded-lg font-medium flex items-center">
+                    <i data-lucide="log-out" class="w-5 h-5 mr-3 text-red-500"></i>
+                    Sign Out
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 p-8">
+            <div class="max-w-3xl mx-auto">
+                <!-- Profile Section -->
+                <section id="profile" class="mb-12">
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <div class="md:flex md:items-center md:justify-between mb-6">
+                            <div>
+                                <h2 class="text-lg font-medium text-gray-900">Profile Information</h2>
+                                <p class="mt-1 text-sm text-gray-500">Update your account's profile information and email address.</p>
+                            </div>
+                            <div class="flex space-x-3">
+                                <button id="discardChangesBtn" type="button" class="hidden md:inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
+                                    <i data-lucide="x" class="mr-2 h-4 w-4"></i>
+                                    Discard
+                                </button>
+                                <button id="saveProfileBtn" type="button" class="inline-flex items-center px-6 py-2.5 border border-transparent text-sm font-semibold rounded-md shadow-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all duration-200 transform hover:scale-105">
+                                    <i data-lucide="save" class="mr-2 h-4 w-4"></i>
+                                    Save Changes
+                                </button>
+                            </div>
+                        </div>
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Profile Photo</label>
+                                <div class="mt-2 flex items-center">
+                                    <div class="relative group">
+                                        <div class="relative h-24 w-24 rounded-full overflow-hidden bg-gray-100">
+                                            <img id="profileImage" src="" alt="Profile" class="h-full w-full object-cover hidden">
+                                            <div id="profilePlaceholder" class="h-full w-full flex items-center justify-center">
+                                                <i data-lucide="user" class="h-12 w-12 text-gray-400"></i>
+                                            </div>
+                                        </div>
+                                        <label for="photo-upload" class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                                            <i data-lucide="camera" class="h-6 w-6 text-white"></i>
+                                            <input id="photo-upload" type="file" accept="image/*" class="sr-only" />
+                                        </label>
+                                    </div>
+                                    <div class="ml-4 flex space-x-3">
+                                        <button type="button" id="uploadButton" class="bg-white py-2 px-3 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none">
+                                            Upload
+                                        </button>
+                                        <button type="button" id="removePhotoBtn" class="bg-white py-2 px-3 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-red-600 hover:bg-red-50 focus:outline-none">
+                                            Remove
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+                                <div class="sm:col-span-3">
+                                    <label for="first-name" class="block text-sm font-medium text-gray-700">First name</label>
+                                    <input type="text" name="first-name" id="first-name" autocomplete="given-name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label for="last-name" class="block text-sm font-medium text-gray-700">Last name</label>
+                                    <input type="text" name="last-name" id="last-name" autocomplete="family-name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <label for="email" class="block text-sm font-medium text-gray-700">Email address</label>
+                                    <input type="email" name="email" id="email" autocomplete="email" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                                </div>
+                                <div class="sm:col-span-6">
+                                    <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number</label>
+                                    <input type="tel" name="phone" id="phone" autocomplete="tel" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Security Section -->
+                <section id="security" class="mb-12">
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-6">Update Password</h2>
+                        <div class="space-y-6">
+                            <div>
+                                <label for="current-password" class="block text-sm font-medium text-gray-700">Current Password</label>
+                                <input type="password" name="current-password" id="current-password" autocomplete="current-password" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                            </div>
+                            <div>
+                                <label for="new-password" class="block text-sm font-medium text-gray-700">New Password</label>
+                                <input type="password" name="new-password" id="new-password" autocomplete="new-password" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                            </div>
+                            <div>
+                                <label for="confirm-password" class="block text-sm font-medium text-gray-700">Confirm New Password</label>
+                                <input type="password" name="confirm-password" id="confirm-password" autocomplete="new-password" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="button" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary hover:bg-primary/90 focus:outline-none">
+                                    Update Password
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Two-Factor Authentication -->
+                <section id="two-factor" class="mb-12">
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <div class="md:flex md:items-center md:justify-between">
+                            <div>
+                                <h2 class="text-lg font-medium text-gray-900">Two-Factor Authentication</h2>
+                                <p class="mt-1 text-sm text-gray-500">Add additional security to your account using two-factor authentication.</p>
+                            </div>
+                            <button type="button" class="mt-4 md:mt-0 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary hover:bg-primary/90 focus:outline-none">
+                                Enable Two-Factor
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Delete Account -->
+                <section id="delete-account" class="mb-12">
+                    <div class="bg-white rounded-lg shadow-sm p-6 border border-red-100">
+                        <h2 class="text-lg font-medium text-red-700">Delete Account</h2>
+                        <p class="mt-1 text-sm text-gray-600">Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.</p>
+                        <div class="mt-6">
+                            <button type="button" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                                Delete Account
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+        
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Load user data
+        async function loadUserData() {
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    // Update user info in the sidebar
+                    const fullName = user.user_metadata?.full_name || 'User';
+                    const email = user.email || 'user@example.com';
+                    
+                    document.getElementById('userName').textContent = fullName;
+                    document.getElementById('userEmail').textContent = email;
+                    
+                    // Pre-fill the form
+                    const nameParts = fullName.split(' ');
+                    document.getElementById('first-name').value = nameParts[0] || '';
+                    document.getElementById('last-name').value = nameParts.slice(1).join(' ') || '';
+                    document.getElementById('email').value = email;
+                    document.getElementById('phone').value = user.phone || '';
+                }
+            } catch (error) {
+                console.error('Error loading user data:', error);
+            }
+        }
+        
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserData();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[build]
+  command = "npm install && npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[dev]
+  command = "npm run dev"
+  port = 3000
+  publish = "dist"
+  targetPort = 3000
+
+[build.environment]
+  NODE_VERSION = "18"
+  NPM_VERSION = "9.8.1"

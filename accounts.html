@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accounts - Loyalty Bank</title>
+    <script type="module">
+        import { requireAuth } from './js/supabase.js';
+        // Check authentication and redirect to login if not authenticated
+        (async () => {
+            const isAuth = await requireAuth();
+            if (isAuth) {
+                // Load user data or other protected content here
+                console.log('User is authenticated');
+            }
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            DEFAULT: '#0078D2',
+                        },
+                        success: {
+                            DEFAULT: '#34A853',
+                            light: '#E6F4EA',
+                        },
+                        danger: {
+                            DEFAULT: '#EA4335',
+                            light: '#FCE8E6',
+                        },
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                },
+            },
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="alternate icon" type="image/png" href="favicon.png">
+    <link rel="mask-icon" href="safari-pinned-tab.svg" color="#0078D2">
+    <meta name="theme-color" content="#0078D2">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .rotate-180 {
+            transform: rotate(180deg);
+        }
+        [data-lucide] {
+            transition: transform 0.2s ease-in-out;
+        }
+    </style>
+</head>
+<body class="font-sans bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <a href="index.html" class="flex items-center">
+                    <img src="Logo.png" alt="Loyalty Bank Logo" class="h-10">
+                    <span class="ml-3 text-xl font-bold text-gray-900">Loyalty Bank</span>
+                </a>
+
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="text-gray-600 hover:text-primary transition-colors">
+                        <i data-lucide="home" class="inline-block w-4 h-4 mr-1"></i>
+                        Home
+                    </a>
+                    <a href="index.html#features" class="text-gray-600 hover:text-primary transition-colors">
+                        <i data-lucide="star" class="inline-block w-4 h-4 mr-1"></i>
+                        Features
+                    </a>
+                    <a href="accounts.html" class="text-primary font-medium border-b-2 border-primary pb-1">
+                        <i data-lucide="wallet" class="inline-block w-4 h-4 mr-1"></i>
+                        Accounts
+                    </a>
+                    <a href="index.html#support" class="text-gray-600 hover:text-primary transition-colors">
+                        <i data-lucide="help-circle" class="inline-block w-4 h-4 mr-1"></i>
+                        Support
+                    </a>
+                </nav>
+
+                <!-- User Dropdown -->
+                <div class="hidden md:flex items-center space-x-4" id="userDropdownContainer">
+                    <div class="relative">
+                        <button id="userMenuButton" class="flex items-center space-x-2 focus:outline-none">
+                            <div class="nav-avatar w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary overflow-hidden">
+                                <i data-lucide="user" class="w-5 h-5"></i>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 transition-transform" id="dropdownChevron"></i>
+                        </button>
+                        <div id="userDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                            <a href="profile.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center">
+                                <i data-lucide="user" class="w-4 h-4 mr-2"></i>
+                                <span>My Profile</span>
+                            </a>
+                            <a href="profile.html#preferences" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center">
+                                <i data-lucide="settings" class="w-4 h-4 mr-2"></i>
+                                <span>Settings</span>
+                            </a>
+                            <div class="border-t border-gray-100 my-1"></div>
+                            <a href="#" id="signOutButton" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center">
+                                <i data-lucide="log-out" class="w-4 h-4 mr-2"></i>
+                                <span>Sign Out</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile menu button -->
+                <button id="mobileMenuButton" class="md:hidden text-gray-600 hover:text-primary focus:outline-none" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileMenu">
+                    <i data-lucide="menu" class="w-6 h-6" id="menuIcon"></i>
+                </button>
+            </div>
+
+            <!-- Mobile Menu -->
+            <div id="mobileMenu" class="md:hidden hidden bg-white absolute left-0 right-0 top-20 shadow-lg rounded-b-lg border-t border-gray-100">
+                <div class="px-4 py-3 space-y-4">
+                    <a href="index.html" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                        <i data-lucide="home" class="w-5 h-5 mr-3 text-primary"></i>
+                        Home
+                    </a>
+                    <a href="profile.html" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                        <i data-lucide="user" class="w-5 h-5 mr-3 text-primary"></i>
+                        My Profile
+                    </a>
+                    <a href="profile.html#preferences" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                        <i data-lucide="settings" class="w-5 h-5 mr-3 text-primary"></i>
+                        Settings
+                    </a>
+                    <a href="index.html#features" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                        <i data-lucide="star" class="w-5 h-5 mr-3 text-primary"></i>
+                        Features
+                    </a>
+                    <a href="accounts.html" class="block py-3 px-4 text-primary bg-primary/5 rounded-lg font-medium flex items-center">
+                        <i data-lucide="wallet" class="w-5 h-5 mr-3 text-primary"></i>
+                        Accounts
+                    </a>
+                    <a href="transfer.html" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                        <i data-lucide="arrow-left-right" class="w-5 h-5 mr-3 text-primary"></i>
+                        Transfer Money
+                    </a>
+                    <a href="index.html#support" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                        <i data-lucide="help-circle" class="w-5 h-5 mr-3 text-primary"></i>
+                        Support
+                    </a>
+                    <div class="pt-2 border-t border-gray-100">
+                        <a href="login.html" class="block w-full text-center py-3 px-4 bg-primary text-white rounded-lg font-medium mb-2">
+                            Sign In
+                        </a>
+                        <a href="#" class="block w-full text-center py-3 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg font-medium">
+                            Open Account
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1">
+        <div class="container mx-auto px-4 py-6">
+            <!-- Personalized Greeting -->
+            <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-center">
+                        <div class="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center overflow-hidden mr-4">
+                            <i data-lucide="user" class="w-6 h-6 text-blue-600"></i>
+                        </div>
+                        <div>
+                            <h2 id="greeting" class="text-xl font-semibold text-gray-900">Good day!</h2>
+                            <p id="userGreeting" class="text-gray-600">Welcome back</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-3 w-full sm:w-auto mt-4 sm:mt-0">
+                        <a href="transfer.html" class="flex-1 sm:flex-none px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-50 flex items-center justify-center space-x-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Transfer</span>
+                        </a>
+                        <a href="profile.html" class="flex-1 sm:flex-none px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary/90 flex items-center justify-center space-x-2">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                            <span>View Profile</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-900">My Accounts</h1>
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 text-gray-500 hover:text-gray-700 rounded-full hover:bg-gray-100">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                    </button>
+                    <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                        <i data-lucide="user" class="w-5 h-5"></i>
+                    </div>
+                </div>
+            </div>
+
+        <main class="flex-1 p-6 bg-gray-50">
+            <!-- Account Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Checking Account -->
+                <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 rounded-2xl shadow-lg">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <p class="text-blue-100 text-sm">Checking Account</p>
+                            <h3 class="text-2xl font-bold">$12,450.00</h3>
+                        </div>
+                        <div class="p-2 bg-white bg-opacity-20 rounded-lg">
+                            <i class="fas fa-wallet text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span>**** 4578</span>
+                        <span>09/25</span>
+                        <div class="flex space-x-2">
+                            <button class="p-1 rounded-full bg-white bg-opacity-20">
+                                <i class="fas fa-ellipsis-h text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Savings Account -->
+                <div class="bg-gradient-to-r from-green-600 to-green-700 text-white p-6 rounded-2xl shadow-lg">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <p class="text-green-100 text-sm">Savings Account</p>
+                            <h3 class="text-2xl font-bold">$8,750.50</h3>
+                        </div>
+                        <div class="p-2 bg-white bg-opacity-20 rounded-lg">
+                            <i class="fas fa-piggy-bank text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span>**** 9012</span>
+                        <span>09/25</span>
+                        <div class="flex space-x-2">
+                            <button class="p-1 rounded-full bg-white bg-opacity-20">
+                                <i class="fas fa-ellipsis-h text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Investment Account -->
+                <div class="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-6 rounded-2xl shadow-lg">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <p class="text-purple-100 text-sm">Investment Portfolio</p>
+                            <h3 class="text-2xl font-bold">$3,359.75</h3>
+                        </div>
+                        <div class="p-2 bg-white bg-opacity-20 rounded-lg">
+                            <i class="fas fa-chart-line text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span>**** 3456</span>
+                        <span class="text-green-300">+5.2%</span>
+                        <div class="flex space-x-2">
+                            <button class="p-1 rounded-full bg-white bg-opacity-20">
+                                <i class="fas fa-ellipsis-h text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaction History -->
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-gray-100">
+                    <div class="flex flex-col md:flex-row md:justify-between md:items-center">
+                        <h2 class="text-xl font-semibold mb-4 md:mb-0">Transaction History</h2>
+                        <div class="flex space-x-2">
+                            <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option>All Accounts</option>
+                                <option>Checking</option>
+                                <option>Savings</option>
+                                <option>Investment</option>
+                            </select>
+                            <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option>Last 30 Days</option>
+                                <option>This Month</option>
+                                <option>Last Month</option>
+                                <option>Last 3 Months</option>
+                                <option>Custom Range</option>
+                            </select>
+                            <button class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-download mr-2"></i>Export
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <!-- Transaction 1 -->
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                    Sep 5, 2023
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+                                            <i class="fas fa-utensils text-green-600"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-medium text-gray-900">La Bella Vita</div>
+                                            <div class="text-sm text-gray-500">Restaurant</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                        Food & Dining
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <span class="text-red-600">-$45.20</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">
+                                    $12,450.00
+                                </td>
+                            </tr>
+                            
+                            <!-- Transaction 2 -->
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                    Sep 4, 2023
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                            <i class="fas fa-shopping-bag text-blue-600"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-medium text-gray-900">Fresh Market</div>
+                                            <div class="text-sm text-gray-500">Groceries</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                        Shopping
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <span class="text-red-600">-$128.75</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">
+                                    $12,495.20
+                                </td>
+                            </tr>
+                            
+                            <!-- Transaction 3 -->
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                    Sep 1, 2023
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-yellow-100 flex items-center justify-center">
+                                            <i class="fas fa-building text-yellow-600"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-medium text-gray-900">Acme Corp</div>
+                                            <div class="text-sm text-gray-500">Salary</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                        Income
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <span class="text-green-600">+$5,200.00</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">
+                                    $12,623.95
+                                </td>
+                            </tr>
+                            
+                            <!-- Transaction 4 -->
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                    Aug 30, 2023
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-red-100 flex items-center justify-center">
+                                            <i class="fas fa-bolt text-red-600"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-medium text-gray-900">City Utilities</div>
+                                            <div class="text-sm text-gray-500">Electricity Bill</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                        Utilities
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <span class="text-red-600">-$85.30</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">
+                                    $7,423.95
+                                </td>
+                            </tr>
+                            
+                            <!-- Transaction 5 -->
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                    Aug 28, 2023
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
+                                            <i class="fas fa-mobile-alt text-purple-600"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-medium text-gray-900">Mobile Service</div>
+                                            <div class="text-sm text-gray-500">Phone Bill</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">
+                                        Phone
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <span class="text-red-600">-$59.99</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">
+                                    $7,509.25
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-6 py-4 bg-gray-50 border-t border-gray-200">
+                    <div class="flex justify-between items-center">
+                        <div class="text-sm text-gray-500">
+                            Showing <span class="font-medium">1</span> to <span class="font-medium">5</span> of <span class="font-medium">24</span> transactions
+                        </div>
+                        <div class="flex space-x-2">
+                            <button class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                                Previous
+                            </button>
+                            <button class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700">
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Initialize Lucide Icons and Update User Profile -->
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+        
+        // Function to update user profile information
+        async function updateUserProfile() {
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) return;
+                
+                const fullName = user.user_metadata?.full_name || 'Valued Customer';
+                const firstName = fullName.split(' ')[0];
+                const avatarUrl = user.user_metadata?.avatar_url;
+                
+                // Update greeting
+                const greeting = document.getElementById('greeting');
+                const userGreeting = document.getElementById('userGreeting');
+                const time = new Date().getHours();
+                let timeGreeting = 'Good day';
+                
+                if (time < 12) timeGreeting = 'Good morning';
+                else if (time < 18) timeGreeting = 'Good afternoon';
+                else timeGreeting = 'Good evening';
+                
+                if (greeting) greeting.textContent = `${timeGreeting}, ${firstName}!`;
+                if (userGreeting) userGreeting.textContent = `Welcome back, ${firstName}`;
+                
+                // Update avatar in greeting section
+                const greetingAvatar = document.querySelector('.bg-blue-100 i[data-lucide="user"]');
+                const greetingAvatarContainer = greetingAvatar?.closest('div');
+                
+                if (avatarUrl && greetingAvatarContainer) {
+                    greetingAvatarContainer.innerHTML = `
+                        <img src="${avatarUrl}?t=${new Date().getTime()}" 
+                             alt="Profile" 
+                             class="w-12 h-12 rounded-full object-cover">
+                    `;
+                }
+                
+                // Update avatar in navigation
+                const avatarContainers = document.querySelectorAll('.nav-avatar');
+                avatarContainers.forEach(container => {
+                    if (avatarUrl) {
+                        container.innerHTML = `
+                            <img src="${avatarUrl}?t=${new Date().getTime()}" 
+                                 alt="Profile" 
+                                 class="w-full h-full object-cover rounded-full">
+                        `;
+                    } else {
+                        container.innerHTML = `
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        `;
+                    }
+                });
+                
+                // Update user name in dropdown if it exists
+                const userNameElements = document.querySelectorAll('.user-name');
+                userNameElements.forEach(element => {
+                    element.textContent = fullName;
+                });
+                
+                // Refresh Lucide icons
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (error) {
+                console.error('Error updating user profile:', error);
+            }
+        }
+        
+        // Call this when the page loads and when auth state changes
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Check authentication first
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            // Update UI with user data
+            await updateUserProfile();
+            
+            // Set up auth state change listener
+            supabase.auth.onAuthStateChange((event, session) => {
+                if (event === 'SIGNED_OUT') {
+                    window.location.href = 'login.html';
+                } else if (session?.user) {
+                    updateUserProfile();
+                }
+            });
+            
+            // Initialize other UI components
+            setupUserDropdown();
+            
+            // Refresh Lucide icons
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        });
+        
+        // Toggle user dropdown
+        function setupUserDropdown() {
+            const userMenuButton = document.getElementById('userMenuButton');
+            const userDropdown = document.getElementById('userDropdown');
+            const dropdownChevron = document.getElementById('dropdownChevron');
+            const signOutButton = document.getElementById('signOutButton');
+
+            if (userMenuButton && userDropdown) {
+                // Toggle dropdown on button click
+                userMenuButton.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                    dropdownChevron.classList.toggle('rotate-180');
+                });
+
+                // Close dropdown when clicking outside
+                document.addEventListener('click', (e) => {
+                    if (!userMenuButton.contains(e.target) && !userDropdown.contains(e.target)) {
+                        userDropdown.classList.add('hidden');
+                        dropdownChevron.classList.remove('rotate-180');
+                    }
+                });
+            }
+
+            // Handle sign out
+            if (signOutButton) {
+                signOutButton.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    try {
+                        const { error } = await supabase.auth.signOut();
+                        if (error) throw error;
+                        window.location.href = 'login.html';
+                    } catch (error) {
+                        console.error('Error signing out:', error);
+                    }
+                });
+            }
+        }
+
+        // Mobile menu toggle functionality and update greeting
+        async function updateUserGreeting() {
+            try {
+                // Get current user
+                const { data: { user } } = await supabase.auth.getUser();
+                
+                if (user) {
+                    // Get user's first name (or use email if name not available)
+                    const userName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'there';
+                    
+                    // Get time-based greeting
+                    const hour = new Date().getHours();
+                    let greeting = 'Good day';
+                    
+                    if (hour < 12) greeting = 'Good Morning';
+                    else if (hour < 18) greeting = 'Good Afternoon';
+                    else greeting = 'Good Evening';
+                    
+                    // Update the greeting elements
+                    const greetingElement = document.getElementById('greeting');
+                    const userGreetingElement = document.getElementById('userGreeting');
+                    
+                    if (greetingElement) greetingElement.textContent = `${greeting}!`;
+                    if (userGreetingElement) userGreetingElement.textContent = `Welcome back, ${userName}`;
+                }
+            } catch (error) {
+                console.error('Error updating user greeting:', error);
+            }
+        }
+        
+        // Call the function when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize Lucide icons
+            lucide.createIcons();
+            
+            // Setup user dropdown and sign out
+            setupUserDropdown();
+            
+            // Update greeting
+            updateUserGreeting();
+        });
+        
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    window.scrollTo({
+                        top: targetElement.offsetTop - 80, // Adjust for fixed header
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+        // Mobile menu functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const mobileMenuButton = document.getElementById('mobileMenuButton');
+            const mobileMenu = document.getElementById('mobileMenu');
+            const menuIcon = document.getElementById('menuIcon');
+
+            // Toggle mobile menu
+            function toggleMobileMenu() {
+                const isHidden = mobileMenu.classList.contains('hidden');
+                
+                // Update menu visibility
+                if (isHidden) {
+                    mobileMenu.classList.remove('hidden');
+                    mobileMenu.classList.add('block');
+                    menuIcon.setAttribute('data-lucide', 'x');
+                } else {
+                    mobileMenu.classList.remove('block');
+                    mobileMenu.classList.add('hidden');
+                    menuIcon.setAttribute('data-lucide', 'menu');
+                }
+                
+                // Update ARIA attributes
+                mobileMenuButton.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+                
+                // Toggle body class for scroll lock
+                document.body.classList.toggle('menu-open', isHidden);
+                
+                // Update icons
+                lucide.createIcons();
+            }
+
+            // Toggle menu on button click
+            if (mobileMenuButton) {
+                mobileMenuButton.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isExpanded = mobileMenuButton.getAttribute('aria-expanded') === 'true' || false;
+                    mobileMenuButton.setAttribute('aria-expanded', !isExpanded);
+                    toggleMobileMenu();
+                });
+            }
+
+            // Close menu when clicking outside
+            document.addEventListener('click', (e) => {
+                if (mobileMenu && mobileMenuButton && !mobileMenu.contains(e.target) && !mobileMenuButton.contains(e.target)) {
+                    mobileMenu.classList.add('hidden');
+                    mobileMenu.classList.remove('block');
+                    menuIcon.setAttribute('data-lucide', 'menu');
+                    mobileMenuButton.setAttribute('aria-expanded', 'false');
+                    document.body.classList.remove('menu-open');
+                    lucide.createIcons();
+                }
+            });
+
+            // Close menu when clicking on a link
+            if (mobileMenu) {
+                mobileMenu.querySelectorAll('a').forEach(link => {
+                    link.addEventListener('click', () => {
+                        mobileMenu.classList.add('hidden');
+                        mobileMenu.classList.remove('block');
+                        menuIcon.setAttribute('data-lucide', 'menu');
+                        mobileMenuButton.setAttribute('aria-expanded', 'false');
+                        document.body.classList.remove('menu-open');
+                        lucide.createIcons();
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

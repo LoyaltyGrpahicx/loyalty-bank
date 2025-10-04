@@ -1,0 +1,30 @@
+{
+  "name": "loyalty-bank",
+  "version": "1.0.0",
+  "description": "Loyalty Bank - Your Trusted Financial Partner",
+  "scripts": {
+    "build": "npm run build:css && npm run build:html",
+    "build:css": "tailwindcss -i ./src/input.css -o ./css/styles.css",
+    "build:html": "node scripts/build-html.js",
+    "dev": "npm run watch:css",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./css/styles.css --watch",
+    "start": "serve -s . -l 3000"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.31",
+    "tailwindcss": "^3.3.3",
+    "serve": "^14.2.1"
+  },
+  "main": "postcss.config.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.58.0"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=7.0.0"
+  }
+}

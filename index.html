@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loyalty Bank - Your Trusted Financial Partner</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" type="image/png" href="favicon-192x192.png" sizes="192x192">
+    <link rel="apple-touch-icon" href="favicon-192x192.png">
+    <link rel="manifest" href="site.webmanifest">
+    <meta name="theme-color" content="#0078D2">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Mobile menu button styles */
+        @media (max-width: 767px) {
+            /* Ensure mobile menu button container is visible */
+            .md\:hidden {
+                display: flex !important;
+                margin-left: auto !important;
+                align-items: center;
+                padding: 0.5rem;
+                z-index: 1000;
+            }
+            
+            /* Menu button */
+            #mobileMenuButton {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                width: 3rem;
+                height: 3rem;
+                border-radius: 9999px;
+                background: #0078D2;
+                border: none;
+                transition: all 0.2s ease;
+                position: relative;
+                z-index: 1001;
+                cursor: pointer;
+            }
+            
+            #mobileMenuButton:hover {
+                background: #0066b8;
+                transform: translateY(-1px);
+            }
+            
+            #mobileMenuButton:active {
+                transform: translateY(0);
+            }
+            
+            #mobileMenuButton:focus {
+                outline: none;
+                box-shadow: 0 0 0 3px rgba(0, 120, 210, 0.4);
+            }
+            
+            /* Menu icon */
+            #menuIcon {
+                width: 1.75rem;
+                height: 1.75rem;
+                color: white;
+                transition: transform 0.2s ease;
+                pointer-events: none; /* Ensure clicks go through to the button */
+            }
+            
+            #mobileMenuButton:hover #menuIcon {
+                transform: scale(1.1);
+            }
+        }
+    </style>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0078D2',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+            plugins: [],
+        }
+    </script>
+</head>
+<body class="font-sans bg-gray-50 text-gray-900">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <a href="index.html" class="flex items-center">
+                    <img src="Logo.png" alt="Loyalty Bank Logo" class="h-10">
+                    <span class="ml-3 text-xl font-bold text-gray-900">Loyalty Bank</span>
+                </a>
+
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="text-primary font-medium border-b-2 border-primary pb-1">
+                        <i data-lucide="home" class="inline-block w-4 h-4 mr-1"></i>
+                        Home
+                    </a>
+                    <a href="#features" class="text-gray-600 hover:text-primary transition-colors">
+                        <i data-lucide="star" class="inline-block w-4 h-4 mr-1"></i>
+                        Features
+                    </a>
+                    <!-- Authenticated Links (initially hidden) -->
+                    <a href="accounts.html" id="accountsLink" class="hidden text-gray-600 hover:text-primary transition-colors">
+                        <i data-lucide="wallet" class="inline-block w-4 h-4 mr-1"></i>
+                        Accounts
+                    </a>
+                    <a href="profile.html" id="profileLink" class="hidden text-gray-600 hover:text-primary transition-colors">
+                        <i data-lucide="user" class="inline-block w-4 h-4 mr-1"></i>
+                        Profile
+                    </a>
+                    <a href="#support" class="text-gray-600 hover:text-primary transition-colors">
+                        <i data-lucide="help-circle" class="inline-block w-4 h-4 mr-1"></i>
+                        Support
+                    </a>
+                </nav>
+
+                <!-- Desktop Auth Buttons -->
+                <div class="auth-buttons hidden md:flex items-center space-x-4">
+                    <a href="login.html" class="text-gray-700 hover:text-primary transition-colors">Sign In</a>
+                    <a href="#" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-md transition-colors">
+                        Open Account
+                    </a>
+                </div>
+                
+                <!-- User Dropdown (initially hidden) -->
+                <div id="userDropdownContainer" class="hidden items-center">
+                    <div class="relative">
+                        <button id="userMenuButton" class="flex items-center space-x-2 focus:outline-none group">
+                            <div class="nav-avatar w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary overflow-hidden">
+                                <i data-lucide="user" class="w-5 h-5"></i>
+                            </div>
+                            <div class="text-left">
+                                <div class="user-name text-sm font-medium text-gray-700">User</div>
+                                <div class="text-xs text-gray-500">View Profile</div>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 transition-transform group-hover:rotate-180" id="dropdownChevron"></i>
+                        </button>
+                        <div id="userDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl py-2 z-50 border border-gray-100">
+                            <div class="px-4 py-3 border-b border-gray-100">
+                                <div class="font-medium text-gray-900 user-name">User</div>
+                                <div class="text-sm text-gray-500 truncate">View Profile</div>
+                            </div>
+                            <div class="py-1">
+                                <a href="accounts.html" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                                    <i data-lucide="wallet" class="w-5 h-5 mr-3 text-gray-400"></i>
+                                    <span>My Accounts</span>
+                                </a>
+                                <a href="profile.html" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                                    <i data-lucide="user" class="w-5 h-5 mr-3 text-gray-400"></i>
+                                    <span>My Profile</span>
+                                </a>
+                                <a href="profile.html#settings" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                                    <i data-lucide="settings" class="w-5 h-5 mr-3 text-gray-400"></i>
+                                    <span>Settings</span>
+                                </a>
+                            </div>
+                            <div class="py-1 border-t border-gray-100">
+                                <button id="signOutButton" class="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 flex items-center">
+                                    <i data-lucide="log-out" class="w-5 h-5 mr-3"></i>
+                                    <span>Sign Out</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center ml-4 relative z-50">
+                    <button 
+                        id="mobileMenuButton" 
+                        class="flex items-center justify-center w-12 h-12 rounded-full bg-primary text-white shadow-lg hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-all duration-200"
+                        aria-label="Toggle menu" 
+                        aria-expanded="false" 
+                        aria-controls="mobileMenu"
+                        style="box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);"
+                    >
+                        <i data-lucide="menu" class="w-7 h-7" id="menuIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Backdrop -->
+            <div id="backdrop" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
+            
+            <!-- Mobile Menu -->
+            <div id="mobileMenu" class="md:hidden hidden bg-white fixed inset-y-0 right-0 w-64 h-full shadow-lg transform transition-transform duration-300 ease-in-out z-50">
+                <div class="px-4 py-6 space-y-2 h-full flex flex-col">
+                    <div class="flex-1 space-y-2">
+                        <a href="index.html" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                            <i data-lucide="home" class="w-5 h-5 mr-3 text-primary"></i>
+                            Home
+                        </a>
+                        <a href="#features" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                            <i data-lucide="star" class="w-5 h-5 mr-3 text-primary"></i>
+                            Features
+                        </a>
+                        <a href="#support" class="block py-3 px-4 text-gray-700 hover:bg-gray-50 rounded-lg font-medium flex items-center">
+                            <i data-lucide="help-circle" class="w-5 h-5 mr-3 text-primary"></i>
+                            Support
+                        </a>
+                    </div>
+                    
+                    <!-- User Dropdown (Shown when logged in) -->
+                    <div id="mobileUserInfo" class="hidden pt-4 border-t border-gray-100">
+                        <div class="mb-4">
+                            <button id="mobileUserMenuButton" class="w-full flex items-center justify-between px-4 py-3 text-left bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
+                                <div class="flex items-center space-x-3">
+                                    <div id="mobileUserAvatar" class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary overflow-hidden">
+                                        <i data-lucide="user" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div id="mobileUserName" class="font-medium text-gray-900 text-sm">User</div>
+                                        <div class="text-xs text-gray-500">Account Settings</div>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-down" class="w-5 h-5 text-gray-400 transition-transform" id="mobileDropdownChevron"></i>
+                            </button>
+                            
+                            <!-- Dropdown Menu -->
+                            <div id="mobileUserDropdown" class="hidden mt-1 space-y-1 pl-4">
+                                <a href="accounts.html" class="block py-2.5 px-4 text-gray-700 hover:bg-gray-50 rounded-lg text-sm flex items-center">
+                                    <i data-lucide="wallet" class="w-4 h-4 mr-3 text-gray-400"></i>
+                                    My Accounts
+                                </a>
+                                <a href="profile.html" class="block py-2.5 px-4 text-gray-700 hover:bg-gray-50 rounded-lg text-sm flex items-center">
+                                    <i data-lucide="user" class="w-4 h-4 mr-3 text-gray-400"></i>
+                                    My Profile
+                                </a>
+                                <a href="profile.html#settings" class="block py-2.5 px-4 text-gray-700 hover:bg-gray-50 rounded-lg text-sm flex items-center">
+                                    <i data-lucide="settings" class="w-4 h-4 mr-3 text-gray-400"></i>
+                                    Settings
+                                </a>
+                                <div class="border-t border-gray-100 my-1"></div>
+                                <button id="mobileSignOutButton" class="w-full text-left py-2.5 px-4 text-red-600 hover:bg-red-50 rounded-lg text-sm flex items-center">
+                                    <i data-lucide="log-out" class="w-4 h-4 mr-3"></i>
+                                    Sign Out
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sign In Buttons (Shown when logged out) -->
+                    <div id="mobileSignInButtons" class="pt-4 border-t border-gray-100 space-y-2">
+                        <a href="login.html" class="block w-full text-center py-3 px-4 bg-primary hover:bg-primary/90 text-white rounded-lg font-medium transition-colors">
+                            Sign In
+                        </a>
+                        <a href="#" class="block w-full text-center py-3 px-4 border border-primary text-primary hover:bg-primary/5 rounded-lg font-medium transition-colors">
+                            Open Account
+                        </a>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative bg-cover bg-center py-24 md:py-32 text-white" style="background-image: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('banker.jpg');">
+        <div class="absolute inset-0 bg-primary/80 mix-blend-multiply"></div>
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="max-w-3xl mx-auto text-center">
+                <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-6">Banking <br> That Works For You</h1>
+                <p class="text-xl text-white/90 mb-10 max-w-2xl mx-auto">Experience banking with no monthly fees, high-yield savings, and award-winning customer service.</p>
+                <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-6">
+                    <a href="login.html" class="bg-white text-primary hover:bg-gray-100 px-8 py-4 rounded-lg font-semibold text-center transition-all transform hover:-translate-y-1 flex items-center justify-center">
+                        <i data-lucide="user-plus" class="w-5 h-5 mr-2"></i>
+                        Open an Account
+                    </a>
+                    <a href="#features" class="bg-transparent border-2 border-white hover:bg-white/20 px-8 py-4 rounded-lg font-medium text-center transition-all transform hover:-translate-y-1 flex items-center justify-center">
+                        <i data-lucide="play" class="w-5 h-5 mr-2"></i>
+                        Watch Video
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="inline-block text-primary font-medium mb-4">WHY CHOOSE US</span>
+                <h2 class="text-3xl md:text-4xl font-bold mb-6">Banking with Confidence</h2>
+                <p class="text-gray-600 text-lg">We provide the tools and support you need to manage your finances with ease and security.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="bg-white p-8 rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-100">
+                    <div class="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center mb-6">
+                        <i data-lucide="shield-check" class="w-6 h-6 text-primary"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Bank-Grade Security</h3>
+                    <p class="text-gray-600 mb-4">Your security is our top priority with 256-bit encryption and multi-factor authentication.</p>
+                    <a href="#" class="text-primary font-medium inline-flex items-center group">
+                        Learn more
+                        <i data-lucide="arrow-right" class="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1"></i>
+                    </a>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="bg-white p-8 rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-100">
+                    <div class="w-12 h-12 rounded-lg bg-green-50 flex items-center justify-center mb-6">
+                        <i data-lucide="smartphone" class="w-6 h-6 text-green-600"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Mobile Banking</h3>
+                    <p class="text-gray-600 mb-4">Bank anytime, anywhere with our award-winning mobile app, available on all devices.</p>
+                    <a href="#" class="text-primary font-medium inline-flex items-center group">
+                        Get the app
+                        <i data-lucide="arrow-right" class="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1"></i>
+                    </a>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="bg-white p-8 rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-100">
+                    <div class="w-12 h-12 rounded-lg bg-purple-50 flex items-center justify-center mb-6">
+                        <i data-lucide="piggy-bank" class="w-6 h-6 text-purple-600"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">High-Yield Savings</h3>
+                    <p class="text-gray-600 mb-4">Earn more with our competitive interest rates on savings and investment accounts.</p>
+                    <a href="#" class="text-primary font-medium inline-flex items-center group">
+                        Start saving
+                        <i data-lucide="arrow-right" class="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="bg-primary text-white py-16 md:py-20">
+        <div class="container mx-auto px-4 text-center">
+            <div class="max-w-3xl mx-auto bg-white/10 backdrop-blur-sm p-8 md:p-12 rounded-2xl">
+                <h2 class="text-3xl md:text-4xl font-bold mb-6">Ready to experience better banking?</h2>
+                <p class="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">Join thousands of satisfied customers who trust Loyalty Bank with their financial needs.</p>
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <a href="login.html" class="bg-white text-primary hover:bg-gray-100 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center">
+                        <i data-lucide="user-plus" class="w-5 h-5 mr-2"></i>
+                        Open an Account
+                    </a>
+                    <a href="#" class="bg-transparent border-2 border-white hover:bg-white/10 px-8 py-4 rounded-lg font-medium transition-colors inline-flex items-center justify-center">
+                        <i data-lucide="phone" class="w-5 h-5 mr-2"></i>
+                        Contact Us
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="support" class="bg-gray-900 text-white pt-16 pb-8">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+                <!-- Bank Info -->
+                <div class="lg:col-span-2">
+                    <div class="flex items-center mb-6">
+                        <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center mr-3">
+                            <i data-lucide="building-2" class="text-white w-5 h-5"></i>
+                        </div>
+                        <span class="text-xl font-bold">Loyalty Bank</span>
+                    </div>
+                    <p class="text-gray-400 mb-6 max-w-md">Your trusted financial partner, providing innovative banking solutions for individuals and businesses.</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i data-lucide="facebook" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i data-lucide="twitter" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i data-lucide="linkedin" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i data-lucide="instagram" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div>
+                    <h4 class="text-lg font-semibold mb-6">Quick Links</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">About Us</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Careers</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Blog</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Press</a></li>
+                    </ul>
+                </div>
+
+                <!-- Products -->
+                <div>
+                    <h4 class="text-lg font-semibold mb-6">Products</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Checking Accounts</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Savings Accounts</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Credit Cards</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Loans</a></li>
+                    </ul>
+                </div>
+
+                <!-- Support -->
+                <div>
+                    <h4 class="text-lg font-semibold mb-6">Support</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Contact Us</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">FAQs</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Security Center</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Find a Branch</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 pt-8">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <p class="text-gray-500 text-sm mb-4 md:mb-0">&copy; 2023 Loyalty Bank. Member FDIC. All rights reserved.</p>
+                    <div class="flex space-x-6
+                    ">
+                        <a href="#" class="text-gray-500 hover:text-white text-sm transition-colors">Privacy Policy</a>
+                        <a href="#" class="text-gray-500 hover:text-white text-sm transition-colors">Terms of Service</a>
+                        <a href="#" class="text-gray-500 hover:text-white text-sm transition-colors">Sitemap</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Initialize Lucide Icons and Supabase -->
+    <script type="module">
+        import { supabase } from './js/supabase.js';
+        
+        // Make supabase available globally
+        window.supabase = supabase;
+        
+        // Import the app.js module
+        import './js/app.js';
+    </script>
+        
+        // If we have a session, get the user
+        const { data: { user } } = await supabase.auth.getUser();
+        const avatarUrl = user?.user_metadata?.avatar_url;
+        const fullName = user?.user_metadata?.full_name || 'User';
+        const avatarContainers = document.querySelectorAll('.nav-avatar');
+        const userNameElements = document.querySelectorAll('.user-name');
+        
+        // Navigation elements
+        const authButtons = document.querySelector('.auth-buttons');
+        const userDropdown = document.getElementById('userDropdownContainer');
+        const accountsLink = document.getElementById('accountsLink');
+        const profileLink = document.getElementById('profileLink');
+        const mobileAuthLinks = document.getElementById('mobileAuthLinks');
+        const mobileSignInButtons = document.getElementById('mobileSignInButtons');
+        const mobileSignOutButton = document.getElementById('mobileSignOutButton');
+        
+        // Check if we're on the accounts page
+        const isAccountsPage = window.location.pathname.includes('accounts.html');
+        
+        if (user) {
+            console.log('User is logged in, showing user dropdown');
+            // Hide auth buttons and show user dropdown on all pages when logged in
+            if (authButtons) authButtons.classList.add('hidden');
+            if (userDropdown) {
+                userDropdown.classList.remove('hidden');
+                // Ensure the dropdown is visible by removing any conflicting classes
+                userDropdown.classList.remove('opacity-50', 'pointer-events-none');
+            }
+            
+            // Update mobile menu for logged in users
+            const mobileUserInfo = document.getElementById('mobileUserInfo');
+            const mobileSignInButtons = document.getElementById('mobileSignInButtons');
+            
+            if (mobileUserInfo) {
+                mobileUserInfo.classList.remove('hidden');
+                // Force display style to ensure visibility
+                mobileUserInfo.style.display = 'block';
+            }
+            
+            if (mobileSignInButtons) {
+                mobileSignInButtons.classList.add('hidden');
+                mobileSignInButtons.style.display = 'none';
+            }
+            
+            // Update avatar and name in mobile menu
+            const mobileAvatar = document.getElementById('mobileUserAvatar');
+            const mobileUserName = document.getElementById('mobileUserName');
+            
+            console.log('Mobile elements:', { mobileUserInfo, mobileSignInButtons, mobileAvatar, mobileUserName });
+            if (mobileAvatar) {
+                mobileAvatar.innerHTML = avatarUrl ? 
+                    `<img src="${avatarUrl}?t=${new Date().getTime()}" alt="${fullName}" class="w-8 h-8 rounded-full">` :
+                    `<i data-lucide="user" class="w-5 h-5 text-primary"></i>`;
+            }
+            if (mobileUserName) mobileUserName.textContent = fullName;
+            
+            // Only show navigation links on accounts page
+            if (accountsLink) isAccountsPage ? accountsLink.classList.remove('hidden') : accountsLink.classList.add('hidden');
+            if (profileLink) isAccountsPage ? profileLink.classList.remove('hidden') : profileLink.classList.add('hidden');
+            
+            // Mobile auth links are handled by mobileUserInfo visibility
+            
+            if (mobileAuthButtons) mobileAuthButtons.classList.add('hidden');
+            
+            // Update avatar (only if we're on accounts page)
+            if (isAccountsPage) {
+                avatarContainers.forEach(container => {
+                    if (avatarUrl) {
+                        // Add cache-busting parameter to force refresh
+                        const timestamp = new Date().getTime();
+                        container.innerHTML = `
+                            <img src="${avatarUrl}?t=${timestamp}" 
+                                 alt="Profile" 
+                                 class="w-full h-full object-cover rounded-full">
+                        `;
+                    } else {
+                        container.innerHTML = `
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        `;
+                    }
+                });
+                
+</body>
+</html>

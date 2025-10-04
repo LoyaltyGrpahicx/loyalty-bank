@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Your Email - Loyalty Bank</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="alternate icon" type="image/png" href="favicon.png">
+    <link rel="mask-icon" href="safari-pinned-tab.svg" color="#0078D2">
+    <meta name="theme-color" content="#0078D2">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="font-sans bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <a href="index.html" class="flex items-center">
+                    <img src="Logo.png" alt="Loyalty Bank Logo" class="h-10">
+                    <span class="ml-3 text-xl font-bold text-gray-900">Loyalty Bank</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="w-full max-w-md space-y-8 text-center">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i data-lucide="mail-check" class="w-10 h-10 text-green-600"></i>
+            </div>
+            
+            <h1 class="text-3xl font-bold text-gray-900">Verify Your Email</h1>
+            
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-gray-600 mb-6">We've sent a verification link to your email address. Please check your inbox and click the link to verify your account.</p>
+                
+                <div class="flex items-center justify-center text-sm text-gray-500 mb-6">
+                    <i data-lucide="info" class="w-4 h-4 mr-2"></i>
+                    <span>Didn't receive an email? Check your spam folder or </span>
+                    <button id="resendBtn" class="ml-1 text-primary font-medium hover:underline">resend email</button>
+                </div>
+                
+                <div id="successMessage" class="hidden p-3 mb-4 text-sm text-green-700 bg-green-100 rounded-lg"></div>
+                <div id="errorMessage" class="hidden p-3 mb-4 text-sm text-red-700 bg-red-100 rounded-lg"></div>
+                
+                <div class="mt-6">
+                    <a href="login.html" class="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                        Back to Login
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { authAPI } from './js/api.js';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Lucide icons
+            lucide.createIcons();
+            
+            const resendBtn = document.getElementById('resendBtn');
+            const successMessage = document.getElementById('successMessage');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            // Get email from URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const email = urlParams.get('email');
+            
+            // Handle resend verification email
+            resendBtn.addEventListener('click', async function() {
+                if (!email) {
+                    showError('Email address not found. Please try registering again.');
+                    return;
+                }
+                
+                try {
+                    // Show loading state
+                    const originalText = resendBtn.innerHTML;
+                    resendBtn.disabled = true;
+                    resendBtn.innerHTML = 'Sending...';
+                    
+                    // Call resend verification email API
+                    const response = await fetch(`${authAPI.BASE_URL}/auth/resend-verification`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ email })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        showSuccess('Verification email sent! Please check your inbox.');
+                    } else {
+                        throw new Error(data.message || 'Failed to send verification email');
+                    }
+                } catch (error) {
+                    console.error('Resend verification error:', error);
+                    showError(error.message || 'An error occurred. Please try again.');
+                } finally {
+                    // Reset button state
+                    resendBtn.disabled = false;
+                    resendBtn.innerHTML = 'resend email';
+                }
+            });
+            
+            function showSuccess(message) {
+                successMessage.textContent = message;
+                successMessage.classList.remove('hidden');
+                errorMessage.classList.add('hidden');
+                successMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.classList.remove('hidden');
+                successMessage.classList.add('hidden');
+                errorMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            
+            // Check if user is already verified
+            if (window.location.search.includes('verified=true')) {
+                showSuccess('Your email has been verified! You can now log in to your account.');
+            }
+        });
+    </script>
+</body>
+</html>
